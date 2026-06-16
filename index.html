@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generatore Schede di Matematica</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  @import url('https://cdn.jsdelivr.net/npm/fontsource-inter@5.0.0/index.css');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', sans-serif; background: #f5f5f7; color: #1d1d1f; min-height: 100vh; }
+  .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+  header { text-align: center; margin-bottom: 40px; }
+  header h1 { font-size: 28px; font-weight: 600; margin-bottom: 8px; }
+  header p { font-size: 14px; color: #86868b; }
+  .section { background: #fff; border-radius: 16px; padding: 28px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .section h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+  select { width: 100%; padding: 12px 16px; border: 1px solid #d2d2d7; border-radius: 10px; font-size: 14px; font-family: 'Inter', sans-serif; color: #1d1d1f; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2386868b' d='M6 8L1 3h10z'/%3E%3C/svg%3E") no-repeat right 16px center; appearance: none; cursor: pointer; transition: border-color 0.2s; }
+  select:focus { outline: none; border-color: #0071e3; }
+  .topic-list { display: flex; flex-direction: column; gap: 8px; }
+  .topic-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #f5f5f7; border-radius: 10px; transition: background 0.15s; }
+  .topic-item:hover { background: #eeeef0; }
+  .topic-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: #0071e3; cursor: pointer; flex-shrink: 0; }
+  .topic-label { flex: 1; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .topic-difficulty { display: flex; gap: 4px; flex-shrink: 0; }
+  .topic-difficulty button { padding: 4px 10px; border: 1px solid #d2d2d7; border-radius: 6px; background: #fff; font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; color: #86868b; }
+  .topic-difficulty button:hover { border-color: #0071e3; color: #0071e3; }
+  .topic-difficulty button.active { background: #0071e3; border-color: #0071e3; color: #fff; }
+  .topic-difficulty button.disabled { opacity: 0.4; pointer-events: none; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 24px; border: none; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .btn-primary { background: #0071e3; color: #fff; }
+  .btn-primary:hover { background: #0077ed; }
+  .btn-secondary { background: #f5f5f7; color: #1d1d1f; }
+  .btn-secondary:hover { background: #e8e8ed; }
+  .btn-danger { background: #ff3b30; color: #fff; }
+  .btn-danger:hover { background: #e6352b; }
+  .btn-small { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .sheet { background: #fff; border-radius: 16px; padding: 32px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #e5e5ea; flex-wrap: wrap; gap: 12px; }
+  .sheet-header h3 { font-size: 18px; font-weight: 600; }
+  .sheet-header .sheet-info { font-size: 12px; color: #86868b; }
+  .exercise-group { margin-bottom: 24px; }
+  .exercise-group-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+  .exercise-group-title { font-size: 14px; font-weight: 600; }
+  .exercises-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
+  .exercise-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #f5f5f7; border-radius: 8px; font-size: 14px; }
+  .exercise-number { font-weight: 600; color: #86868b; min-width: 28px; font-size: 13px; }
+  .exercise-text { flex: 1; }
+  .exercise-refresh { background: none; border: none; cursor: pointer; padding: 4px; border-radius: 4px; transition: background 0.15s; color: #86868b; display: flex; align-items: center; }
+  .exercise-refresh:hover { background: #d2d2d7; color: #1d1d1f; }
+  .exercise-refresh svg { width: 14px; height: 14px; }
+  .empty-state { text-align: center; padding: 60px 20px; color: #86868b; }
+  .global-difficulty { display: flex; gap: 8px; margin-bottom: 16px; }
+  .global-difficulty button { flex: 1; padding: 8px; border: 1px solid #d2d2d7; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif; color: #86868b; }
+  .global-difficulty button.active { background: #0071e3; border-color: #0071e3; color: #fff; }
+  .hidden { display: none !important; }
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 600px) {
+    .exercises-grid { grid-template-columns: 1fr; }
+    .topic-item { flex-wrap: wrap; }
+    .topic-difficulty { margin-left: 30px; }
+    .actions { flex-direction: column; }
+    .actions .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Generatore Schede di Matematica</h1>
+    <p>Crea schede personalizzate per ogni anno scolastico</p>
+  </header>
+  <div class="section">
+    <h2>Anno Scolastico</h2>
+    <select id="yearSelect"><option value="">Seleziona un anno...</option></select>
+  </div>
+  <div class="section hidden" id="topicsSection">
+    <h2>Argomenti</h2>
+    <p style="font-size:12px;color:#86868b;margin-bottom:12px;">Difficoltà globale predefinita:</p>
+    <div class="global-difficulty" id="globalDifficulty">
+      <button data-level="basso" class="active">Basso</button>
+      <button data-level="medio">Medio</button>
+      <button data-level="avanzato">Avanzato</button>
+    </div>
+    <div class="topic-list" id="topicList"></div>
+  </div>
+  <div class="section hidden" id="actionsSection">
+    <div class="actions">
+      <button class="btn btn-primary" id="generateBtn">Genera Scheda</button>
+      <button class="btn btn-secondary hidden" id="downloadPdfBtn">Scarica PDF</button>
+    </div>
+  </div>
+  <div id="sheetsContainer"></div>
+</div>
+<script>
+const curriculum = {
+  "Prima Elementare": ["Numeri fino a 10","Addizioni entro 10","Sottrazioni entro 10","Numeri fino a 20","Addizioni e sottrazioni entro 20","Confronto di numeri","Scomposizione numeri","Sequenze numeriche","Problemi con addizioni","Problemi con sottrazioni"],
+  "Seconda Elementare": ["Numeri fino a 100","Addizioni con riporto","Sottrazioni con prestito","Introduzione alla moltiplicazione","Tabelline (2-5)","Tabelline (6-10)","Divisioni semplici","Problemi con le quattro operazioni","Numeri pari e dispari","Ordinamento numeri"],
+  "Terza Elementare": ["Numeri fino a 1000","Moltiplicazioni in colonna","Divisioni in colonna","Frazioni semplici","Frazioni complementari","Misure di lunghezza","Misure di peso","Misure di capacità","Orologio e tempo","Problemi con due operazioni"],
+  "Quarta Elementare": ["Numeri oltre 1000","Moltiplicazioni a due cifre","Divisioni a due cifre","Frazioni equivalenti","Numeri decimali","Addizioni e sottrazioni con decimali","Perimetro dei poligoni","Area del rettangolo","Problemi con misure","Multipli e divisori"],
+  "Quinta Elementare": ["Operazioni con decimali","Addizione di frazioni","Moltiplicazione di frazioni","Percentuali","Area del triangolo","Area del trapezio","Rapporti e proporzioni","Scale e mappe","Statistica base (media, moda)","Problemi con percentuali"],
+  "Prima Media": ["Insiemi numerici N e Q","Espressioni con numeri naturali","Potenze","Proprieta delle potenze","Divisibilita e MCD/mcm","Numeri primi","Frazioni e numeri razionali","Operazioni con frazioni","Proporzioni","Problemi con proporzioni"],
+  "Seconda Media": ["Numeri relativi","Espressioni con numeri relativi","Calcolo letterale base","Monomi","Operazioni con monomi","Polinomi","Equazioni di primo grado","Piano cartesiano","Angoli e loro proprieta","Triangoli"],
+  "Terza Media": ["Equazioni di primo grado complete","Sistemi di equazioni","Radici quadrate","Radici cubiche","Teorema di Pitagora","Applicazioni di Pitagora","Geometria solida (volumi)","Probabilita","Statistica (istogrammi)","Problemi di geometria"],
+  "Prima Superiore": ["Insiemi e logica","Calcolo letterale avanzato","Prodotti notevoli","Scomposizione di polinomi","Equazioni di secondo grado","Disequazioni di primo grado","Geometria analitica (retta)","Distanza tra punti","Funzioni lineari","Sistemi di disequazioni"],
+  "Seconda Superiore": ["Sistemi lineari","Geometria analitica (parabola)","Geometria analitica (circonferenza)","Goniometria","Identita trigonometriche","Equazioni goniometriche","Esponenziali","Logaritmi","Equazioni esponenziali","Equazioni logaritmiche"],
+  "Terza Superiore": ["Funzioni esponenziali avanzate","Logaritmi avanzati","Equazioni goniometriche avanzate","Limiti di funzioni","Continuita","Derivate","Studio di funzione","Successioni","Progressioni aritmetiche","Progressioni geometriche"],
+  "Quarta Superiore": ["Derivate avanzate","Integrali definiti","Integrali indefiniti","Studio completo di funzione","Equazioni differenziali","Serie numeriche","Calcolo combinatorio","Probabilita avanzata","Geometria nello spazio","Vettori"],
+  "Quinta Superiore": ["Analisi matematica avanzata","Serie di Taylor","Integrali impropri","Equazioni differenziali avanzate","Limiti notevoli","Massimi e minimi","Teoria dei limiti","Calcolo integrale avanzato","Probabilita condizionata","Statistica inferenziale"]
+};
+
+let globalDiff = "basso";
+let topicLevels = {};
+let currentSheets = [];
+
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(arr) { return arr[randInt(0, arr.length - 1)]; }
+function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = randInt(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; }
+
+function generateExercise(topic, difficulty, seed) {
+  let expr = "";
+  const s = seed + randInt(0, 999999);
+  switch(topic) {
+    case "Numeri fino a 10": { const n = randInt(0, 10); expr = pick([`Scrivi il numero successivo a ${n}: ___`,`Scrivi il numero precedente a ${n}: ___`]); break; }
+    case "Addizioni entro 10": { const a = randInt(0, 10), b = randInt(0, 10 - a); expr = `${a} + ${b} = ___`; break; }
+    case "Sottrazioni entro 10": { const a = randInt(0, 10), b = randInt(0, a); expr = `${a} - ${b} = ___`; break; }
+    case "Numeri fino a 20": { const n = randInt(10, 20); expr = pick([`Scrivi il numero successivo a ${n}: ___`,`Scomponi ${n}: ___ decine e ___ unita`]); break; }
+    case "Addizioni e sottrazioni entro 20": {
+      const isAdd = Math.random() > 0.5;
+      let a, b;
+      if (isAdd) { a = randInt(1, 20); b = randInt(1, 20 - a); expr = `${a} + ${b} = ___`; }
+      else { a = randInt(2, 20); b = randInt(0, a); expr = `${a} - ${b} = ___`; }
+      break;
+    }
+    case "Confronto di numeri": { const a = randInt(0, 20), b = randInt(0, 20); expr = `${a} ___ ${b} (inserisci >, < o =)`; break; }
+    case "Scomposizione numeri": { const n = randInt(11, 20); expr = `Scomponi ${n} = ${Math.floor(n/10)*10} + ___`; break; }
+    case "Sequenze numeriche": { const start = randInt(1, 5), step = randInt(1, 3), seq = []; for (let i = 0; i < 4; i++) seq.push(start + step * i); expr = `Completa: ${seq.join(", ")}, ___, ___`; break; }
+    case "Problemi con addizioni": { const a = randInt(1, 8), b = randInt(1, 8); expr = pick([`Marco ha ${a} mele e ne riceve ${b}. Quante ha?`,`In un vaso ci sono ${a} fiori rossi e ${b} gialli. Quanti in tutto?`]); break; }
+    case "Problemi con sottrazioni": { const a = randInt(5, 10), b = randInt(1, a); expr = pick([`Luca ha ${a} figurine e ne perde ${b}. Quante restano?`,`Ci sono ${a} uccellini, ${b} volano via. Quanti restano?`]); break; }
+    case "Numeri fino a 100": { const n = randInt(10, 100); expr = pick([`Scomponi ${n}: ___ decine e ___ unita`,`Quale numero viene dopo ${n}?`]); break; }
+    case "Addizioni con riporto": { const a = randInt(15, 89), b = randInt(15, 99 - a); expr = `${a} + ${b} = ___`; break; }
+    case "Sottrazioni con prestito": { const b = randInt(15, 80), a = randInt(b + 5, 99); expr = `${a} - ${b} = ___`; break; }
+    case "Introduzione alla moltiplicazione": { const a = randInt(2, 5), b = randInt(2, 5); expr = `${a} x ${b} = ___`; break; }
+    case "Tabelline (2-5)": { expr = `${randInt(2, 5)} x ${randInt(1, 10)} = ___`; break; }
+    case "Tabelline (6-10)": { expr = `${randInt(6, 10)} x ${randInt(1, 10)} = ___`; break; }
+    case "Divisioni semplici": { const b = randInt(2, 10), q = randInt(1, 10); expr = `${b * q} : ${b} = ___`; break; }
+    case "Problemi con le quattro operazioni": { const a = randInt(3, 10), b = randInt(2, 8); expr = pick([`Ogni scatola ha ${a} biscotti. Quante scatole per ${a*b} biscotti?`,`Un quaderno costa EUR${b}. Quanto costano ${a} quaderni?`]); break; }
+    case "Numeri pari e dispari": { expr = `Il numero ${randInt(1, 99)} e pari o dispari?`; break; }
+    case "Ordinamento numeri": { const nums = shuffle([randInt(10,99), randInt(10,99), randInt(10,99), randInt(10,99)]); expr = `Ordina in modo crescente: ${nums.join(", ")}`; break; }
+    case "Numeri fino a 1000": { const n = randInt(100, 1000); expr = `Scomponi ${n}: ___ centinaia, ___ decine, ___ unita`; break; }
+    case "Moltiplicazioni in colonna": { expr = `${randInt(10, 99)} x ${randInt(2, 9)} = ___`; break; }
+    case "Divisioni in colonna": { const b = randInt(2, 9), q = randInt(10, 99); expr = `${b * q} : ${b} = ___`; break; }
+    case "Frazioni semplici": { const n = randInt(1, 5), d = randInt(n + 1, 8); expr = `Rappresenta la frazione ${n}/${d} su un rettangolo diviso in ${d} parti`; break; }
+    case "Frazioni complementari": { const n = randInt(1, 6), d = randInt(n + 1, 8); expr = `Qual e il complementare di ${n}/${d}?`; break; }
+    case "Misure di lunghezza": { const v = randInt(1, 9); expr = pick([`${v} m = ___ cm`,`${v * 100} cm = ___ m`,`${v} km = ___ m`]); break; }
+    case "Misure di peso": { const v = randInt(1, 9); expr = pick([`${v} kg = ___ g`,`${v * 1000} g = ___ kg`]); break; }
+    case "Misure di capacita": { const v = randInt(1, 9); expr = pick([`${v} l = ___ ml`,`${v * 1000} ml = ___ l`]); break; }
+    case "Orologio e tempo": { const h = randInt(1, 12), m = pick([0, 15, 30, 45]); expr = `Disegna le lancette per le ${h}:${m.toString().padStart(2,'0')}`; break; }
+    case "Problemi con due operazioni": { const a = randInt(3, 10), b = randInt(2, 8); expr = pick([`Luca ha ${a} figurine, Marco ne ha ${b} volte quelle di Luca. Quante in tutto?`]); break; }
+    case "Numeri oltre 1000": { const n = randInt(1000, 9999); expr = `Scrivi in lettere il numero ${n}`; break; }
+    case "Moltiplicazioni a due cifre": { expr = `${randInt(10, 99)} x ${randInt(10, 99)} = ___`; break; }
+    case "Divisioni a due cifre": { const b = randInt(10, 99), q = randInt(10, 99); expr = `${b * q} : ${b} = ___`; break; }
+    case "Frazioni equivalenti": { const n = randInt(1, 4), d = randInt(n + 1, 8), k = randInt(2, 5); expr = `Frazione equivalente a ${n}/${d} moltiplicando per ${k}: ___`; break; }
+    case "Numeri decimali": { expr = `Converti in decimale: ${randInt(1,9)}/${pick([10,100])} = ___`; break; }
+    case "Addizioni e sottrazioni con decimali": { const a = (randInt(10, 99) / 10).toFixed(1), b = (randInt(10, 99) / 10).toFixed(1); expr = `${a} + ${b} = ___`; break; }
+    case "Perimetro dei poligoni": { const sides = randInt(3, 6), side = randInt(3, 15), names = ["triangolo","quadrato","pentagono","esagono"]; expr = `Perimetro di un ${names[sides-3]} regolare con lato ${side} cm`; break; }
+    case "Area del rettangolo": { const b = randInt(3, 15), h = randInt(3, 15); expr = `Area di un rettangolo con base ${b} cm e altezza ${h} cm`; break; }
+    case "Problemi con misure": { const a = randInt(1, 10), b = randInt(1, 10); expr = `Un rettangolo ha base ${a} m e altezza ${b} m. Calcola perimetro e area`; break; }
+    case "Multipli e divisori": { const n = randInt(3, 12); expr = `Scrivi i primi 5 multipli di ${n}`; break; }
+    case "Operazioni con decimali": { const a = (randInt(10, 99) / 10).toFixed(1), b = (randInt(10, 99) / 10).toFixed(1); expr = `${a} ${pick(["+","-","x"])} ${b} = ___`; break; }
+    case "Addizione di frazioni": { const n1 = randInt(1, 5), d1 = randInt(2, 8), n2 = randInt(1, 5); expr = `${n1}/${d1} + ${n2}/${d1} = ___`; break; }
+    case "Moltiplicazione di frazioni": { expr = `${randInt(1,5)}/${randInt(2,8)} x ${randInt(1,5)}/${randInt(2,8)} = ___`; break; }
+    case "Percentuali": { const p = pick([10,20,25,50,75]), v = randInt(2, 20) * 10; expr = `Calcola il ${p}% di ${v}`; break; }
+    case "Area del triangolo": { const b = randInt(4, 20), h = randInt(4, 20); expr = `Area di un triangolo con base ${b} cm e altezza ${h} cm`; break; }
+    case "Area del trapezio": { const B = randInt(6, 16), b = randInt(3, B-1), h = randInt(3, 12); expr = `Area di un trapezio con basi ${B} cm e ${b} cm, altezza ${h} cm`; break; }
+    case "Rapporti e proporzioni": { const a = randInt(2, 10), b = randInt(2, 10), k = randInt(2, 5); expr = `Completa: ${a} : ${b} = ${a*k} : ___`; break; }
+    case "Scale e mappe": { const scala = pick([100,200,500,1000]), cm = randInt(2, 10); expr = `Scala 1:${scala}, ${cm} cm = ___ m nella realta`; break; }
+    case "Statistica base (media, moda)": { const nums = []; for (let i = 0; i < 5; i++) nums.push(randInt(2, 10)); expr = `Calcola la media di: ${nums.join(", ")}`; break; }
+    case "Problemi con percentuali": { const p = pick([10,15,20,25,30,50]), price = randInt(2, 10) * 10; expr = `Un oggetto costa EUR${price}. Sconto del ${p}%. Prezzo finale?`; break; }
+    case "Insiemi numerici N e Q": { const n = randInt(2, 10); expr = pick([`${n} appartiene a N? E a Q?`,`Opposto di -${n}?`]); break; }
+    case "Espressioni con numeri naturali": { const a = randInt(2, 10), b = randInt(2, 10), c = randInt(1, 5); expr = `${a} x ${b} + ${c} = ___`; break; }
+    case "Potenze": { expr = `${randInt(2,10)}^${randInt(2,4)} = ___`; break; }
+    case "Proprieta delle potenze": { const base = randInt(2, 5), e1 = randInt(2, 5), e2 = randInt(2, 5); expr = `${base}^${e1} x ${base}^${e2} = ___`; break; }
+    case "Divisibilita e MCD/mcm": { const a = randInt(4, 12), b = randInt(4, 12); expr = pick([`MCD(${a}, ${b}) = ___`,`mcm(${a}, ${b}) = ___`]); break; }
+    case "Numeri primi": { expr = `Scomponi in fattori primi: ${randInt(10, 30)}`; break; }
+    case "Frazioni e numeri razionali": { const n = randInt(1, 10), k = randInt(2, 3); expr = `Riduci: ${n*k}/${randInt(2,12)*k} = ___`; break; }
+    case "Operazioni con frazioni": { expr = `${randInt(1,5)}/${randInt(2,8)} ${pick(["+","-","x"])} ${randInt(1,5)}/${randInt(2,8)} = ___`; break; }
+    case "Proporzioni": { const a = randInt(2, 10), b = randInt(2, 10), k = randInt(2, 5); expr = `${a} : ${b} = x : ${b*k}. Trova x`; break; }
+    case "Problemi con proporzioni": { const a = randInt(2, 8), b = randInt(2, 8); expr = `Se ${a} kg costano EUR${b*3}, quanto costano ${a*2} kg?`; break; }
+    case "Numeri relativi": { const a = randInt(1, 20) * (Math.random()>0.5?1:-1), b = randInt(1, 20) * (Math.random()>0.5?1:-1); expr = `(${a}) ${pick(["+","-"])} (${b}) = ___`; break; }
+    case "Espressioni con numeri relativi": { const a = randInt(1, 10)*(Math.random()>0.5?1:-1), b = randInt(1, 10)*(Math.random()>0.5?1:-1), c = randInt(1, 10)*(Math.random()>0.5?1:-1); expr = `(${a}) x (${b}) + (${c}) = ___`; break; }
+    case "Calcolo letterale base": { const coeff = randInt(2, 9), v = pick(["x","y","a","b"]); expr = `${coeff}${v} + ${randInt(1,5)}${v} = ___`; break; }
+    case "Monomi": { const c1 = randInt(2, 8), c2 = randInt(2, 8); expr = pick([`${c1}x^2 + ${c2}x^2 = ___`,`${c1}x x ${c2}x = ___`]); break; }
+    case "Operazioni con monomi": { const c1 = randInt(2, 6), c2 = randInt(2, 6); expr = `${c1}xy + ${c2}xy = ___`; break; }
+    case "Polinomi": { const a = randInt(2, 6), b = randInt(1, 5); expr = `${a}x + ${b} + ${randInt(1,4)}x - ${randInt(1,3)} = ___`; break; }
+    case "Equazioni di primo grado": { const a = randInt(2, 8), x = randInt(1, 10), b = randInt(1, 20); expr = `${a}x + ${b} = ${a*x+b}. Trova x`; break; }
+    case "Piano cartesiano": { expr = `Distanza tra A(${randInt(-5,5)},${randInt(-5,5)}) e B(${randInt(-5,5)},${randInt(-5,5)})`; break; }
+    case "Angoli e loro proprieta": { const angle = randInt(30, 150); expr = pick([`Supplementare di ${angle}°?`,`Complementare di ${randInt(10,80)}°?`]); break; }
+    case "Triangoli": { const a = randInt(3, 12), b = randInt(3, 12), c = randInt(3, 12); expr = `Perimetro triangolo lati ${a}, ${b}, ${c} cm`; break; }
+    case "Equazioni di primo grado complete": { const a = randInt(2, 9), x = randInt(-10, 10), b = randInt(1, 20); expr = `${a}x + ${b} = ${a*x+b}. Trova x`; break; }
+    case "Sistemi di equazioni": { const x = randInt(1, 8), y = randInt(1, 8); expr = `{ x + y = ${x+y}, x - y = ${x-y} }. Trova x e y`; break; }
+    case "Radici quadrate": { expr = `radq(${randInt(2,15)*randInt(2,15)}) = ___`; break; }
+    case "Radici cubiche": { const n = randInt(2, 10); expr = `radc(${n*n*n}) = ___`; break; }
+    case "Teorema di Pitagora": { const a = randInt(3, 12), b = randInt(3, 12); expr = `Cateti ${a} cm e ${b} cm. Ipotenusa?`; break; }
+    case "Applicazioni di Pitagora": { const h = randInt(5, 20), c = randInt(3, h-1); expr = `Ipotenusa ${h} cm, cateto ${c} cm. Altro cateto?`; break; }
+    case "Geometria solida (volumi)": { const l = randInt(3, 15), w = randInt(3, 15), h = randInt(3, 15); expr = `Volume parallelepipedo ${l} x ${w} x ${h} cm`; break; }
+    case "Probabilita": { const total = randInt(10, 30), fav = randInt(1, total-1); expr = `${total} palline, ${fav} rosse. Probabilita di estrarre rossa?`; break; }
+    case "Statistica (istogrammi)": { const nums = []; for (let i = 0; i < 6; i++) nums.push(randInt(5, 20)); expr = `Media, moda e mediana di: ${nums.join(", ")}`; break; }
+    case "Problemi di geometria": { const r = randInt(3, 15); expr = pick([`Circonferenza raggio ${r} cm (pi greco=3,14)`,`Area cerchio raggio ${r} cm`]); break; }
+    case "Insiemi e logica": { expr = `A={${randInt(1,5)}, ${randInt(6,10)}, ${randInt(11,15)}}, B={${randInt(1,5)}, ${randInt(16,20)}}. Trova A intersezione B`; break; }
+    case "Calcolo letterale avanzato": { const a = randInt(2, 6), b = randInt(1, 5); expr = `${a}(x + ${b}) - ${randInt(1,3)}(x - ${randInt(1,3)}) = ___`; break; }
+    case "Prodotti notevoli": { const a = randInt(2, 8); expr = `(x + ${a})^2 = ___`; break; }
+    case "Scomposizione di polinomi": { const a = randInt(2, 9), b = randInt(1, 9); expr = `x^2 + ${(a+b)}x + ${a*b} = ___`; break; }
+    case "Equazioni di secondo grado": { const r1 = randInt(-8, 8), r2 = randInt(-8, 8); const b = -(r1+r2), c = r1*r2; expr = `x^2 ${b>=0?'+':'-'} ${Math.abs(b)}x ${c>=0?'+':'-'} ${Math.abs(c)} = 0. Trova x1 e x2`; break; }
+    case "Disequazioni di primo grado": { const a = randInt(2, 8), b = randInt(1, 20), x = randInt(1, 10); expr = `${a}x + ${b} > ${a*x+b}. Trova x`; break; }
+    case "Geometria analitica (retta)": { const m = randInt(-5, 5), q = randInt(-10, 10); expr = `y = ${m}x ${q>=0?'+':'-'} ${Math.abs(q)}. Coeff. angolare e intercetta?`; break; }
+    case "Distanza tra punti": { expr = `Distanza tra A(${randInt(-5,5)},${randInt(-5,5)}) e B(${randInt(-5,5)},${randInt(-5,5)})`; break; }
+    case "Funzioni lineari": { const m = randInt(1, 5), q = randInt(-5, 5), x = randInt(1, 10); expr = `f(x) = ${m}x ${q>=0?'+':'-'} ${Math.abs(q)}. Calcola f(${x})`; break; }
+    case "Sistemi di disequazioni": { const a = randInt(2, 5), b = randInt(1, 10); expr = `${a}x > ${b} e ${a}x < ${b+a*5}. Intervallo?`; break; }
+    case "Sistemi lineari": { const x = randInt(1, 6), y = randInt(1, 6); expr = `{ x+y=${x+y}, x-y=${x-y} }. Trova x e y`; break; }
+    case "Geometria analitica (parabola)": { const a = pick([1,-1,2,-2]); expr = `y = ${a}x^2. Vertice, asse di simmetria, concavita?`; break; }
+    case "Geometria analitica (circonferenza)": { const r = randInt(2, 8); expr = `x^2 + y^2 = ${r*r}. Centro e raggio?`; break; }
+    case "Goniometria": { expr = `sin(${pick([30,45,60,90,120])}°) = ___`; break; }
+    case "Identita trigonometriche": { expr = pick([`sin^2(alpha) + cos^2(alpha) = ___`,`(1 + tan^2(alpha)) * cos^2(alpha) = ___`]); break; }
+    case "Equazioni goniometriche": { expr = `sin(x) = ${pick(["0","1","1/2","radice2/2"])} in [0°, 360°]. x = ___`; break; }
+    case "Esponenziali": { const base = randInt(2, 5); expr = `${base}^x = ${base*base*base}. x = ___`; break; }
+    case "Logaritmi": { const base = randInt(2, 5), exp = randInt(2, 5); expr = `log_${base}(${Math.pow(base,exp)}) = ___`; break; }
+    case "Equazioni esponenziali": { const base = randInt(2, 4), e1 = randInt(1, 5), e2 = randInt(1, 5); expr = `${base}^(x+${e1}) = ${base}^${e2}. x = ___`; break; }
+    case "Equazioni logaritmiche": { const base = randInt(2, 5), a = randInt(1, 5), b = randInt(1, 5); expr = `log_${base}(x) + log_${base}(${b}) = log_${base}(${a*b}). x = ___`; break; }
+    case "Funzioni esponenziali avanzate": { const base = randInt(2, 4); expr = `f(x) = ${base}^x. Calcola f(${randInt(1,5)}) e f(${-randInt(1,5)})`; break; }
+    case "Logaritmi avanzati": { const base = randInt(2, 5), a = randInt(2, 10), b = randInt(2, 10); expr = `log_${base}(${a}) + log_${base}(${b}) = log_${base}(___)`; break; }
+    case "Equazioni goniometriche avanzate": { expr = `2sin(x) - 1 = 0, x in [0, 2pi]. Trova x`; break; }
+    case "Limiti di funzioni": { const a = randInt(1, 5), b = randInt(1, 10); expr = `lim(x->inf) (${a}x^2 + ${b}x) / x^2 = ___`; break; }
+    case "Continuita": { const a = randInt(1, 5); expr = `f(x) = (x^2 - ${a*a})/(x - ${a}) e continua in x=${a}? Giustifica`; break; }
+    case "Derivate": { const a = randInt(2, 6), n = randInt(2, 5); expr = `Derivata di f(x) = ${a}x^${n}: f'(x) = ___`; break; }
+    case "Studio di funzione": { const a = randInt(1, 3); expr = `Studia f(x) = x^2 - ${a*a}. Trova zeri e vertice`; break; }
+    case "Successioni": { const a1 = randInt(1, 5), d = randInt(1, 5); expr = `a1=${a1}, an=a(n-1)+${d}. Calcola a10`; break; }
+    case "Progressioni aritmetiche": { const a1 = randInt(1, 5), d = randInt(1, 5), n = randInt(5, 15); expr = `PA con a1=${a1} e d=${d}. Calcola S_${n}`; break; }
+    case "Progressioni geometriche": { const a1 = randInt(1, 3), q = randInt(2, 4), n = randInt(4, 8); expr = `PG con a1=${a1} e q=${q}. Calcola a_${n}`; break; }
+    case "Derivate avanzate": { expr = `Derivata di f(x) = ${randInt(2,5)}x^3 + ${randInt(1,10)}x^2 - ${randInt(1,5)}x`; break; }
+    case "Integrali definiti": { expr = `Calcola integrale da 0 a 1 di ${randInt(2,5)}x^2 dx`; break; }
+    case "Integrali indefiniti": { expr = `Integrale di ${randInt(2,8)}x + ${randInt(1,10)} dx`; break; }
+    case "Studio completo di funzione": { expr = `Studia f(x) = x^3 - ${randInt(1,5)}x. Dominio, zeri, derivata`; break; }
+    case "Equazioni differenziali": { expr = `Risolvi y' = ${randInt(1,3)}y`; break; }
+    case "Serie numeriche": { expr = `La serie sum 1/n^${randInt(2,3)} converge?`; break; }
+    case "Calcolo combinatorio": { const n = randInt(5, 10), k = randInt(2, n-1); expr = `Calcola C(${n},${k})`; break; }
+    case "Probabilita avanzata": { expr = `Probabilita di ottenere ${randInt(1,6)} lanciando un dado ${randInt(2,5)} volte`; break; }
+    case "Geometria nello spazio": { expr = `Volume sfera raggio ${randInt(2,10)} cm`; break; }
+    case "Vettori": { expr = `Somma vettori (${randInt(-5,5)},${randInt(-5,5)}) e (${randInt(-5,5)},${randInt(-5,5)})`; break; }
+    case "Analisi matematica avanzata": { expr = `Calcola lim(x->0) sin(${randInt(1,5)}x)/x`; break; }
+    case "Serie di Taylor": { expr = `Sviluppo di Taylor di e^x al 3° ordine`; break; }
+    case "Integrali impropri": { expr = `Integrale da 1 a inf di 1/x^${randInt(2,4)} dx`; break; }
+    case "Equazioni differenziali avanzate": { expr = `y'' - ${randInt(1,4)}y = 0. Soluzione generale?`; break; }
+    case "Limiti notevoli": { expr = `lim(x->0) (e^x - 1)/x = ___`; break; }
+    case "Massimi e minimi": { expr = `Trova max e min di f(x) = x^3 - ${randInt(1,5)}x + ${randInt(1,10)}`; break; }
+    case "Teoria dei limiti": { expr = `lim(x->inf) (${randInt(1,5)}x^3)/(2x^3+1) = ___`; break; }
+    case "Calcolo integrale avanzato": { expr = `Integrale per parti di x * e^x dx`; break; }
+    case "Probabilita condizionata": { const a = randInt(20, 80), b = randInt(10, a); expr = `P(A) = ${a}%, P(A int B) = ${b}%. P(B|A) = ___`; break; }
+    case "Statistica inferenziale": { expr = `Campione n=${randInt(25,100)}, media=${randInt(50,100)}, sigma=${randInt(5,20)}. Intervallo di confidenza al 95%`; break; }
+    default: expr = `Esercizio su: ${topic}`;
+  }
+  return expr;
+}
+
+function getDifficultyMultiplier(diff) {
+  return diff === "basso" ? 1 : diff === "medio" ? 2 : 3;
+}
+
+const yearSelect = document.getElementById("yearSelect");
+const topicsSection = document.getElementById("topicsSection");
+const topicList = document.getElementById("topicList");
+const actionsSection = document.getElementById("actionsSection");
+const generateBtn = document.getElementById("generateBtn");
+const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+const sheetsContainer = document.getElementById("sheetsContainer");
+const globalDifficulty = document.getElementById("globalDifficulty");
+
+Object.keys(curriculum).forEach(function(year) {
+  var opt = document.createElement("option");
+  opt.value = year;
+  opt.textContent = year;
+  yearSelect.appendChild(opt);
+});
+
+yearSelect.addEventListener("change", function() {
+  var year = yearSelect.value;
+  if (!year) {
+    topicsSection.classList.add("hidden");
+    actionsSection.classList.add("hidden");
+    sheetsContainer.innerHTML = '<div class="empty-state"><p>Genera una scheda per iniziare</p></div>';
+    currentSheets = [];
+    updatePdfButton();
+    return;
+  }
+  topicsSection.classList.remove("hidden");
+  actionsSection.classList.remove("hidden");
+  topicLevels = {};
+  renderTopics(year);
+});
+
+function renderTopics(year) {
+  var topics = curriculum[year];
+  topicList.innerHTML = "";
+  for (var i = 0; i < topics.length; i++) {
+    (function(topic, idx) {
+      topicLevels[topic] = globalDiff;
+      var item = document.createElement("div");
+      item.className = "topic-item";
+
+      var checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.id = "topic-" + idx;
+      checkbox.value = topic;
+
+      var label = document.createElement("label");
+      label.className = "topic-label";
+      label.htmlFor = "topic-" + idx;
+      label.textContent = topic;
+
+      var diffDiv = document.createElement("div");
+      diffDiv.className = "topic-difficulty";
+      ["basso", "medio", "avanzato"].forEach(function(level) {
+        var btn = document.createElement("button");
+        btn.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+        btn.dataset.level = level;
+        btn.dataset.topic = topic;
+        if (level === globalDiff) btn.classList.add("active");
+        else btn.classList.add("disabled");
+
+        btn.addEventListener("click", function() {
+          topicLevels[topic] = level;
+          var buttons = diffDiv.querySelectorAll("button");
+          for (var k = 0; k < buttons.length; k++) {
+            buttons[k].classList.remove("active");
+          }
+          btn.classList.add("active");
+        });
+        diffDiv.appendChild(btn);
+      });
+
+      checkbox.addEventListener("change", function() {
+        var disabled = !checkbox.checked;
+        var buttons = diffDiv.querySelectorAll("button");
+        for (var k = 0; k < buttons.length; k++) {
+          if (disabled) buttons[k].classList.add("disabled");
+          else {
+            buttons[k].classList.remove("disabled");
+            if (buttons[k].dataset.level === topicLevels[topic]) {
+              buttons[k].classList.add("active");
+            }
+          }
+        }
+      });
+
+      item.appendChild(checkbox);
+      item.appendChild(label);
+      item.appendChild(diffDiv);
+      topicList.appendChild(item);
+    })(topics[i], i);
+  }
+}
+
+globalDifficulty.addEventListener("click", function(e) {
+  if (e.target.tagName !== "BUTTON") return;
+  var level = e.target.dataset.level;
+  globalDiff = level;
+  var buttons = globalDifficulty.querySelectorAll("button");
+  for (var i = 0; i < buttons.length; i++) buttons[i].classList.remove("active");
+  e.target.classList.add("active");
+
+  var checkboxes = document.querySelectorAll("#topicList input[type=checkbox]");
+  for (var i = 0; i < checkboxes.length; i++) {
+    var cb = checkboxes[i];
+    if (!cb.checked) {
+      topicLevels[cb.value] = level;
+      var parent = cb.closest(".topic-item");
+      var btns = parent.querySelectorAll(".topic-difficulty button");
+      for (var j = 0; j < btns.length; j++) {
+        btns[j].classList.remove("active");
+        btns[j].classList.add("disabled");
+        if (btns[j].dataset.level === level) {
+          btns[j].classList.add("active");
+        }
+      }
+    }
+  }
+});
+
+generateBtn.addEventListener("click", function() {
+  var year = yearSelect.value;
+  if (!year) return;
+
+  var selectedTopics = [];
+  var checkboxes = document.querySelectorAll("#topicList input[type=checkbox]:checked");
+  for (var i = 0; i < checkboxes.length; i++) {
+    selectedTopics.push({ topic: checkboxes[i].value, difficulty: topicLevels[checkboxes[i].value] || globalDiff });
+  }
+
+  if (selectedTopics.length === 0) {
+    alert("Seleziona almeno un argomento");
+    return;
+  }
+
+  generateSheet(year, selectedTopics);
+});
+
+function generateSheet(year, selectedTopics) {
+  var sheetId = "sheet-" + Date.now();
+  var sheetData = { id: sheetId, year: year, topics: selectedTopics, exercises: {}, generatedAt: new Date() };
+
+  for (var i = 0; i < selectedTopics.length; i++) {
+    var t = selectedTopics[i];
+    var count = Math.max(20, 10 * getDifficultyMultiplier(t.difficulty));
+    var exercises = [];
+    for (var j = 0; j < count; j++) {
+      exercises.push(generateExercise(t.topic, t.difficulty, j));
+    }
+    sheetData.exercises[t.topic] = { difficulty: t.difficulty, exercises: exercises };
+  }
+
+  currentSheets.unshift(sheetData);
+  renderSheets();
+  updatePdfButton();
+}
+
+function updatePdfButton() {
+  if (currentSheets.length > 0) downloadPdfBtn.classList.remove("hidden");
+  else downloadPdfBtn.classList.add("hidden");
+}
+
+function renderSheets() {
+  sheetsContainer.innerHTML = "";
+
+  if (currentSheets.length === 0) {
+    sheetsContainer.innerHTML = '<div class="empty-state"><p>Genera una scheda per iniziare</p></div>';
+    return;
+  }
+
+  for (var s = 0; s < currentSheets.length; s++) {
+    (function(sheet, sheetIdx) {
+      var div = document.createElement("div");
+      div.className = "sheet fade-in";
+      div.id = sheet.id;
+
+      var totalEx = 0;
+      Object.keys(sheet.exercises).forEach(function(key) { totalEx += sheet.exercises[key].exercises.length; });
+
+      div.innerHTML = '<div class="sheet-header"><div><h3>' + sheet.year + '</h3><div class="sheet-info">' + Object.keys(sheet.exercises).length + ' argomenti &middot; ' + totalEx + ' esercizi &middot; ' + sheet.generatedAt.toLocaleDateString("it-IT") + '</div></div><div style="display:flex;gap:8px;"><button class="btn btn-secondary btn-small" data-action="regenerate-sheet">Rigenera tutto</button><button class="btn btn-danger btn-small" data-action="delete-sheet">Elimina</button></div></div>';
+
+      var exCounter = 1;
+      var exerciseKeys = Object.keys(sheet.exercises);
+      for (var k = 0; k < exerciseKeys.length; k++) {
+        var topic = exerciseKeys[k];
+        var data = sheet.exercises[topic];
+        var group = document.createElement("div");
+        group.className = "exercise-group";
+
+        var headerHtml = '<div class="exercise-group-header"><span class="exercise-group-title">' + topic + ' (' + data.difficulty + ')</span><div class="exercise-group-actions"><button class="btn btn-secondary btn-small" data-action="regenerate-topic" data-topic="' + topic + '">Rigenera argomento</button></div></div>';
+        headerHtml += '<div class="exercises-grid">';
+
+        for (var e = 0; e < data.exercises.length; e++) {
+          headerHtml += '<div class="exercise-item"><span class="exercise-number">' + exCounter + '.</span><span class="exercise-text">' + data.exercises[e] + '</span><button class="exercise-refresh" data-action="refresh-single" data-ex-idx="' + e + '" data-topic="' + topic + '" title="Rigenera esercizio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg></button></div>';
+          exCounter++;
+        }
+        headerHtml += '</div>';
+        group.innerHTML = headerHtml;
+        div.appendChild(group);
+      }
+
+      div.addEventListener("click", function(ev) {
+        var target = ev.target.closest("[data-action]");
+        if (!target) return;
+        var action = target.dataset.action;
+        var topic = target.dataset.topic;
+        var exIdx = target.dataset.exIdx;
+
+        if (action === "regenerate-sheet") {
+          regenerateSheet(sheetIdx);
+        } else if (action === "delete-sheet") {
+          deleteSheet(sheetIdx);
+        } else if (action === "regenerate-topic") {
+          regenerateTopic(sheetIdx, topic);
+        } else if (action === "refresh-single") {
+          regenerateSingle(sheetIdx, topic, parseInt(exIdx));
+        }
+      });
+
+      sheetsContainer.appendChild(div);
+    })(currentSheets[s], s);
+  }
+}
+
+function regenerateSheet(sheetIdx) {
+  var sheet = currentSheets[sheetIdx];
+  sheet.exercises = {};
+  for (var i = 0; i < sheet.topics.length; i++) {
+    var t = sheet.topics[i];
+    var count = Math.max(20, 10 * getDifficultyMultiplier(t.difficulty));
+    var exercises = [];
+    for (var j = 0; j < count; j++) {
+      exercises.push(generateExercise(t.topic, t.difficulty, j));
+    }
+    sheet.exercises[t.topic] = { difficulty: t.difficulty, exercises: exercises };
+  }
+  sheet.generatedAt = new Date();
+  renderSheets();
+}
+
+function regenerateTopic(sheetIdx, topic) {
+  var sheet = currentSheets[sheetIdx];
+  var data = sheet.exercises[topic];
+  if (!data) return;
+  var count = data.exercises.length;
+  var exercises = [];
+  for (var i = 0; i < count; i++) {
+    exercises.push(generateExercise(topic, data.difficulty, i));
+  }
+  sheet.exercises[topic] = { difficulty: data.difficulty, exercises: exercises };
+  renderSheets();
+}
+
+function regenerateSingle(sheetIdx, topic, exIdx) {
+  var sheet = currentSheets[sheetIdx];
+  var data = sheet.exercises[topic];
+  if (!data) return;
+  data.exercises[exIdx] = generateExercise(topic, data.difficulty, Date.now());
+  renderSheets();
+}
+
+function deleteSheet(sheetIdx) {
+  currentSheets.splice(sheetIdx, 1);
+  renderSheets();
+  updatePdfButton();
+}
+
+downloadPdfBtn.addEventListener("click", function() {
+  if (currentSheets.length === 0) return;
+  var jsPDF = window.jspdf.jsPDF;
+  var doc = new jsPDF();
+  doc.setFont("helvetica");
+
+  for (var s = 0; s < currentSheets.length; s++) {
+    var sheet = currentSheets[s];
+    if (s > 0) doc.addPage();
+
+    doc.setFontSize(18);
+    doc.text("Scheda di Matematica - " + sheet.year, 20, 25);
+    doc.setFontSize(10);
+    doc.text("Generata il " + sheet.generatedAt.toLocaleDateString("it-IT"), 20, 33);
+
+    var y = 45;
+    var exNum = 1;
+    var keys = Object.keys(sheet.exercises);
+
+    for (var k = 0; k < keys.length; k++) {
+      var topic = keys[k];
+      var data = sheet.exercises[topic];
+
+      if (y > 260) { doc.addPage(); y = 20; }
+
+      doc.setFontSize(13);
+      doc.setFont("helvetica", "bold");
+      doc.text(topic + " (" + data.difficulty + ")", 20, y);
+      y += 8;
+
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+
+      for (var e = 0; e < data.exercises.length; e++) {
+        if (y > 270) { doc.addPage(); y = 20; }
+        var lines = doc.splitTextToSize(exNum + ". " + data.exercises[e], 170);
+        doc.text(lines, 25, y);
+        y += lines.length * 6;
+        exNum++;
+      }
+      y += 5;
+    }
+  }
+
+  doc.save("schede-matematica.pdf");
+});
+</script>
+</body>
+</html>
+
